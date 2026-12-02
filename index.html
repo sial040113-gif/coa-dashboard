@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COA Technical Support — Operations Dashboard</title>
+<style>
+:root{
+  --bg:#0b1220; --bg2:#101a2e; --card:#141f36; --card2:#1a2745; --line:#24324f;
+  --text:#e8eefc; --muted:#8fa3c8; --accent:#3b82f6; --accent2:#22d3ee;
+  --radius:14px; --shadow:0 6px 24px rgba(0,0,0,.35);
+}
+[data-theme="light"]{
+  --bg:#f2f5fb; --bg2:#e9eef7; --card:#ffffff; --card2:#f4f7fd; --line:#dbe3f0;
+  --text:#16233d; --muted:#5b6b8c; --shadow:0 4px 18px rgba(30,50,90,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:250px;background:var(--bg2);border-right:1px solid var(--line);padding:18px 12px;position:fixed;top:0;bottom:0;left:0;overflow-y:auto;z-index:20;transition:transform .25s}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 18px}
+.brand .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px}
+.brand h1{font-size:15px;line-height:1.25}
+.brand h1 span{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav .group{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:14px 10px 5px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;color:var(--muted);padding:10px 12px;border-radius:10px;font-size:13.5px;cursor:pointer;text-align:left;transition:.15s}
+.nav button:hover{background:var(--card);color:var(--text)}
+.nav button.active{background:linear-gradient(90deg,rgba(59,130,246,.18),rgba(34,211,238,.10));color:var(--text);font-weight:600;border-left:3px solid var(--accent)}
+.nav button .ico{font-size:16px;width:20px;text-align:center}
+.nav .count{margin-left:auto;background:var(--card2);border:1px solid var(--line);border-radius:20px;font-size:11px;padding:1px 8px;color:var(--muted)}
+.main{flex:1;margin-left:250px;padding:22px 26px 60px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h2{font-size:21px}
+.topbar .sub{color:var(--muted);font-size:13px;width:100%;margin-top:-6px}
+.spacer{flex:1}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px 15px;font-size:13px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:.15s}
+.btn:hover{filter:brightness(1.12)}
+.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc,var(--accent))}
+.kpi .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .val{font-size:30px;font-weight:700;margin:6px 0 2px}
+.kpi .note{font-size:12px;color:var(--muted)}
+.kpi .ico{position:absolute;right:14px;top:14px;font-size:22px;opacity:.8}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:20px}
+@media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.panel h3{font-size:14.5px;margin-bottom:12px}
+.bar-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+.bar-row .bl{width:150px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:12px;background:var(--card2);border-radius:8px;overflow:hidden}
+.bar-fill{height:100%;border-radius:8px;transition:width .5s}
+.bar-row .bv{width:42px;text-align:right;font-weight:600;font-size:12.5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input,.toolbar select,.modal input,.modal select,.modal textarea{
+  background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px;outline:none}
+.toolbar input:focus,.toolbar select:focus,.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--accent)}
+.toolbar input{min-width:220px}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--card2);text-align:left;padding:11px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap;cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
+th:hover{color:var(--text)}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--card2)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.b-green{background:rgba(34,197,94,.15);color:#4ade80}
+.b-amber{background:rgba(245,158,11,.15);color:#fbbf24}
+.b-red{background:rgba(239,68,68,.15);color:#f87171}
+.b-blue{background:rgba(59,130,246,.15);color:#60a5fa}
+.b-purple{background:rgba(167,139,250,.15);color:#c4b5fd}
+.b-gray{background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.prio-High,.prio-Critical{color:#f87171;font-weight:700}
+.prio-Medium{color:#fbbf24;font-weight:600}
+.prio-Low{color:var(--muted)}
+.aging{font-weight:700}
+.aging.hot{color:#f87171}.aging.warm{color:#fbbf24}.aging.cool{color:#4ade80}
+.rowactions{display:flex;gap:5px;white-space:nowrap}
+.iconbtn{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer;font-size:13px;color:var(--text)}
+.iconbtn:hover{border-color:var(--accent)}
+.progress{background:var(--card2);border-radius:8px;height:10px;width:120px;display:inline-block;overflow:hidden;vertical-align:middle;margin-right:7px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:8px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.modal-back{position:fixed;inset:0;background:rgba(4,8,18,.65);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow-y:auto}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);width:100%;max-width:680px;padding:22px}
+.modal h3{margin-bottom:16px;font-size:17px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formgrid .full{grid-column:1/-1}
+.modal label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.modal input,.modal select,.modal textarea{width:100%}
+.modal textarea{min-height:70px;resize:vertical}
+.modal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.update-item{border-left:3px solid var(--accent);background:var(--card2);border-radius:0 10px 10px 0;padding:10px 12px;margin-bottom:9px;font-size:13px}
+.update-item .meta{font-size:11.5px;color:var(--muted);margin-bottom:3px}
+.updates-list{max-height:300px;overflow-y:auto;margin-bottom:14px}
+.snapline{display:flex;gap:14px;align-items:center;font-size:13px;padding:9px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.snapline .wk{font-weight:700;min-width:110px;color:var(--accent2)}
+.snapline .chip{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:12px}
+.hinttext{font-size:12px;color:var(--muted);margin:8px 0 14px}
+.menu-toggle{display:none;position:fixed;top:14px;left:14px;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--text);cursor:pointer;font-size:17px}
+@media(max-width:920px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;padding:64px 14px 60px}
+  .menu-toggle{display:block}
+  .formgrid{grid-template-columns:1fr}
+}
+#printReport{display:none}
+@media print{
+  body *{visibility:hidden}
+  #printReport,#printReport *{visibility:visible}
+  #printReport{display:block;position:absolute;inset:0;padding:24px;color:#000;background:#fff}
+  #printReport table{width:100%;border-collapse:collapse;font-size:11px;color:#000}
+  #printReport th,#printReport td{border:1px solid #999;padding:5px 7px;color:#000}
+  #printReport h1{font-size:20px;margin-bottom:4px}
+  #printReport .pr-sub{color:#333;font-size:12px;margin-bottom:14px}
+  #printReport h2{font-size:15px;margin:16px 0 8px;border-bottom:2px solid #333;padding-bottom:3px}
+}
+</style>
+</head>
+<body data-theme="dark">
+<button class="menu-toggle" id="menuToggle">&#9776;</button>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">&#9889;</div>
+      <h1>Technical Support<span>Central Operating Area</span></h1>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="nav">
+      <div class="group">Data &amp; Tools</div>
+      <button data-view="reports"><span class="ico">&#128200;</span> Weekly Report</button>
+      <button data-act="export"><span class="ico">&#128190;</span> Backup (JSON)</button>
+      <button data-act="import"><span class="ico">&#128193;</span> Restore Backup</button>
+      <button data-act="print"><span class="ico">&#128424;</span> Print Report</button>
+      <button data-act="theme"><span class="ico">&#127763;</span> Toggle Theme</button>
+      <button data-act="seed"><span class="ico">&#129514;</span> Load Sample Data</button>
+      <button data-act="reset"><span class="ico">&#128465;</span> Reset All Data</button>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<div id="modalRoot"></div>
+<div id="printReport"></div>
+<input type="file" id="importFile" accept=".json" style="display:none">
+
+<script>
+"use strict";
+
+const MODULES = {
+  equipment: {
+    title: "Out-of-Service Equipment", icon: "\u{1F6E0}\uFE0F", singular: "Equipment Item",
+    statuses: ["Awaiting Assessment","Under Repair","Awaiting Spares","Awaiting Contractor","Replacement Ordered","Retired","Returned to Service"],
+    doneStatuses: ["Returned to Service"],
+    fields: [
+      {k:"tag",l:"Equipment Tag / ID",t:"text",req:true},
+      {k:"name",l:"Equipment Name",t:"text",req:true},
+      {k:"category",l:"Category",t:"select",opts:["Transformer","Breaker","Cable","Motor","Pump","Switchgear","Protection Relay","Instrumentation","Overhead Line","Other"]},
+      {k:"area",l:"Area (COA)",t:"text",req:true,dl:"areas"},
+      {k:"location",l:"Substation / Location",t:"text"},
+      {k:"oosDate",l:"Out-of-Service Date",t:"date",req:true},
+      {k:"etaDate",l:"Expected Return Date",t:"date"},
+      {k:"reason",l:"Reason for Outage",t:"textarea",full:true},
+      {k:"status",l:"Status",t:"select",req:true,from:"statuses"},
+      {k:"priority",l:"Priority",t:"select",opts:["Low","Medium","High","Critical"]},
+      {k:"actionBy",l:"Action Owner",t:"text"},
+      {k:"notes",l:"Notes / Latest Position",t:"textarea",full:true}
+    ],
+    columns: ["tag","name","category","area","oosDate","etaDate","aging","status","priority","updates"]
+  },
+  outages: {
+    title: "Overdue Planned Outages", icon: "\u23F1\uFE0F", singular: "Planned Outage",
+    statuses: ["Planned","Approved","In Progress","Completed","Cancelled"],
+    doneStatuses: ["Completed","Cancelled"],
+    fields: [
+      {k:"ref",l:"Outage Ref / Permit No.",t:"text",req:true},
+      {k:"description",l:"Outage Description",t:"text",req:true,full:true},
+      {k:"area",l:"Area (COA)",t:"text",req:true,dl:"areas"},
+      {k:"equipment",l:"Equipment / Feeder Affected",t:"text"},
+      {k:"plannedStart",l:"Planned Start",t:"date",req:true},
+      {k:"plannedEnd",l:"Planned Completion",t:"date",req:true},
+      {k:"actualEnd",l:"Actual Completion",t:"date"},
+      {k:"status",l:"Status",t:"select",req:true,from:"statuses"},
+      {k:"owner",l:"Responsible Owner",t:"text"},
+      {k:"cause",l:"Reason for Delay / Overrun",t:"textarea",full:true},
+      {k:"notes",l:"Notes",t:"textarea",full:true}
+    ],
+    columns: ["ref","description","area","plannedStart","plannedEnd","overdue","status","owner","updates"]
+  },
+  projects: {
+    title: "Projects Status & Progress", icon: "\u{1F3D7}\uFE0F", singular: "Project",
+    statuses: ["On Track","At Risk","Delayed","On Hold","Completed"],
+    doneStatuses: ["Completed","On Hold"],
+    fields: [
+      {k:"name",l:"Project Name",t:"text",req:true,full:true},
+      {k:"category",l:"Category",t:"select",opts:["Refurbishment","Replacement","Expansion","Reliability","Safety","Network Improvement","Other"]},
+      {k:"area",l:"Area (COA)",t:"text",req:true,dl:"areas"},
+      {k:"owner",l:"Project Owner / PM",t:"text",req:true},
+      {k:"startDate",l:"Start Date",t:"date"},
+      {k:"targetEnd",l:"Target Completion",t:"date",req:true},
+      {k:"progress",l:"Progress (%)",t:"number",min:0,max:100},
+      {k:"status",l:"Status",t:"select",req:true,from:"statuses"},
+      {k:"milestone",l:"Current Milestone / Next Step",t:"textarea",full:true},
+      {k:"notes",l:"Notes",t:"textarea",full:true}
+    ],
+    columns: ["name","category","area","targetEnd","progress","status","owner","updates"]
+  },
+  visits: {
+    title: "Technical Support Site Visit Reports", icon: "\u{1F4CD}", singular: "Site Visit Report",
+    statuses: ["Open","Pending Follow-up","Closed"],
+    doneStatuses: ["Closed"],
+    fields: [
+      {k:"ref",l:"Report Ref",t:"text",req:true},
+      {k:"visitDate",l:"Visit Date",t:"date",req:true},
+      {k:"site",l:"Site / Substation",t:"text",req:true},
+      {k:"area",l:"Area (COA)",t:"text",req:true,dl:"areas"},
+      {k:"engineer",l:"Engineer",t:"text",req:true},
+      {k:"purpose",l:"Purpose of Visit",t:"select",opts:["Fault Investigation","Condition Assessment","Commissioning Support","Maintenance Support","Incident Investigation","Technical Advice","Other"]},
+      {k:"findings",l:"Key Findings",t:"textarea",full:true},
+      {k:"recommendations",l:"Recommendations",t:"textarea",full:true},
+      {k:"followUpDue",l:"Follow-up Due",t:"date"},
+      {k:"status",l:"Status",t:"select",req:true,from:"statuses"},
+      {k:"notes",l:"Notes",t:"textarea",full:true}
+    ],
+    columns: ["ref","visitDate","site","area","purpose","followUpDue","status","engineer","updates"]
+  },
+  dawg: {
+    title: "DAWG Recommendations", icon: "\u{1F9ED}", singular: "DAWG Recommendation",
+    statuses: ["Open","In Progress","Implemented","Deferred","Rejected"],
+    doneStatuses: ["Implemented","Rejected"],
+    fields: [
+      {k:"ref",l:"Ref No.",t:"text",req:true},
+      {k:"date",l:"Date Raised",t:"date",req:true},
+      {k:"area",l:"Area (COA)",t:"text",req:true,dl:"areas"},
+      {k:"subject",l:"Subject / Description",t:"textarea",req:true,full:true},
+      {k:"recommendation",l:"DAWG Recommendation",t:"textarea",full:true},
+      {k:"owner",l:"Action Owner",t:"text",req:true},
+      {k:"dueDate",l:"Target Date",t:"date"},
+      {k:"priority",l:"Priority",t:"select",opts:["Low","Medium","High","Critical"]},
+      {k:"status",l:"Status",t:"select",req:true,from:"statuses"},
+      {k:"notes",l:"Notes",t:"textarea",full:true}
+    ],
+    columns: ["ref","date","area","subject","dueDate","overdue","status","priority","owner","updates"]
+  },
+  inspections: {
+    title: "Inspection & Audit Recommendations", icon: "\u2705", singular: "Inspection / Audit Finding",
+    statuses: ["Open","In Progress","Awaiting Verification","Closed","Overdue"],
+    doneStatuses: ["Closed"],
+    fields: [
+      {k:"ref",l:"Finding Ref",t:"text",req:true},
+      {k:"date",l:"Inspection / Audit Date",t:"date",req:true},
+      {k:"type",l:"Type",t:"select",opts:["Internal Inspection","External Audit","Safety Audit","Technical Audit","Statutory Inspection","Environmental Audit"]},
+      {k:"area",l:"Area (COA)",t:"text",req:true,dl:"areas"},
+      {k:"finding",l:"Finding / Non-conformance",t:"textarea",req:true,full:true},
+      {k:"recommendation",l:"Required Action",t:"textarea",full:true},
+      {k:"risk",l:"Risk Rating",t:"select",opts:["Low","Medium","High"]},
+      {k:"owner",l:"Action Owner",t:"text",req:true},
+      {k:"dueDate",l:"Action Due Date",t:"date",req:true},
+      {k:"status",l:"Status",t:"select",req:true,from:"statuses"},
+      {k:"notes",l:"Notes",t:"textarea",full:true}
+    ],
+    columns: ["ref","date","type","area","finding","risk","dueDate","overdue","status","owner","updates"]
+  }
+};
+
+const MODULE_KEYS = Object.keys(MODULES);
+const STORE_KEY = "coa_ts_dashboard_v1";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let state = { data: {}, snapshots: [], theme: "dark" };
+MODULE_KEYS.forEach(k => state.data[k] = []);
+let ui = { view: "overview", search: {}, status: {}, area: {}, sort: {} };
+
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      state = Object.assign(state, p);
+      MODULE_KEYS.forEach(k => { if (!Array.isArray(state.data[k])) state.data[k] = []; });
+      if (!Array.isArray(state.snapshots)) state.snapshots = [];
+    }
+  } catch (e) { /* corrupted store ignored */ }
+}
+
+function isoWeek(dStr) {
+  const d = dStr ? new Date(dStr) : new Date();
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  const wk = Math.ceil(((t - y0) / 86400000 + 1) / 7);
+  return t.getUTCFullYear() + "-W" + String(wk).padStart(2, "0");
+}
+function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
+function today() { return new Date().toISOString().slice(0, 10); }
+function shiftDate(days) { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); }
+function fmtDate(d) {
+  if (!d) return "\u2014";
+  const dt = new Date(d);
+  return isNaN(dt) ? d : dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function isDone(mod, rec) { const m = MODULES[mod]; return m.doneStatuses ? m.doneStatuses.includes(rec.status) : false; }
+function recordAging(mod, rec) {
+  if (mod === "equipment") { if (rec.status === "Returned to Service") return null; return rec.oosDate ? daysBetween(rec.oosDate, today()) : null; }
+  if (mod === "outages") { if (rec.actualEnd || rec.status === "Completed" || rec.status === "Cancelled") return null; return rec.plannedEnd ? Math.max(0, daysBetween(rec.plannedEnd, today())) : null; }
+  if (mod === "dawg" || mod === "inspections") { if (isDone(mod, rec)) return null; return rec.dueDate ? Math.max(0, daysBetween(rec.dueDate, today())) : null; }
+  return null;
+}
+function statusBadge(s) {
+  const map = { "Returned to Service":"b-green","Completed":"b-green","Implemented":"b-green","Closed":"b-green","On Track":"b-green",
+    "In Progress":"b-blue","Approved":"b-blue","Planned":"b-blue","Under Repair":"b-blue","Pending Follow-up":"b-amber",
+    "Open":"b-amber","At Risk":"b-amber","Awaiting Assessment":"b-amber","Awaiting Spares":"b-amber","Awaiting Contractor":"b-amber",
+    "Awaiting Verification":"b-purple","Replacement Ordered":"b-purple","Overdue":"b-red","Delayed":"b-red",
+    "Deferred":"b-gray","Rejected":"b-gray","Retired":"b-gray","On Hold":"b-gray","Cancelled":"b-gray" };
+  return '<span class="badge ' + (map[s] || "b-gray") + '">' + esc(s || "\u2014") + "</span>";
+}
+function agingBadge(days) {
+  if (days === null || days === undefined) return '<span class="aging cool">\u2714</span>';
+  const cls = days > 30 ? "hot" : days > 7 ? "warm" : "cool";
+  return '<span class="aging ' + cls + '">' + days + " d</span>";
+}
+
+function filtered(mod) {
+  const q = (ui.search[mod] || "").toLowerCase();
+  const st = ui.status[mod] || "";
+  const ar = ui.area[mod] || "";
+  let rows = state.data[mod].slice();
+  if (q) rows = rows.filter(r => JSON.stringify(Object.values(r)).toLowerCase().includes(q));
+  if (st) rows = rows.filter(r => st === "__open" ? !isDone(mod, r) : st === "__overdue" ? recordAging(mod, r) > 0 : r.status === st);
+  if (ar) rows = rows.filter(r => (r.area || "") === ar);
+  const s = ui.sort[mod];
+  if (s && s.k) rows.sort((a, b) => {
+    let x = a[s.k], y = b[s.k];
+    if (x == null) x = ""; if (y == null) y = "";
+    return (x > y ? 1 : x < y ? -1 : 0) * (s.dir || 1);
+  });
+  return rows;
+}
+function areasIn(mod) { return [...new Set(state.data[mod].map(r => r.area).filter(Boolean))].sort(); }
+function allAreas() { return [...new Set(MODULE_KEYS.flatMap(areasIn))].sort(); }
+
+function updatesCell(rec) {
+  const n = (rec.updates || []).length;
+  return '<button class="iconbtn" data-act="updates" data-id="' + rec.id + '" title="Weekly updates">\u{1F5D3}\uFE0F ' + (n ? n : "+") + "</button>";
+}
+
+function colHtml(mod, col, rec) {
+  if (col === "updates") return updatesCell(rec);
+  if (col === "aging") return agingBadge(recordAging(mod, rec));
+  if (col === "overdue") { const a = recordAging(mod, rec); return agingBadge(a && a > 0 ? a : null); }
+  if (col === "status") return statusBadge(rec.status);
+  if (col === "priority" || col === "risk") return '<span class="prio-' + esc(rec[col]) + '">' + esc(rec[col] || "\u2014") + "</span>";
+  if (col === "progress") {
+    const p = Math.max(0, Math.min(100, Number(rec.progress) || 0));
+    return '<span class="progress"><i style="width:' + p + '%"></i></span>' + p + "%";
+  }
+  if (["oosDate","etaDate","plannedStart","plannedEnd","actualEnd","startDate","targetEnd","visitDate","followUpDue","date","dueDate"].includes(col)) return fmtDate(rec[col]);
+  if (["finding","subject","description","recommendations","milestone","cause"].includes(col)) {
+    const v = rec[col] || "\u2014";
+    return '<span title="' + esc(v) + '">' + esc(v.slice(0, 70)) + (v.length > 70 ? "\u2026" : "") + "</span>";
+  }
+  return esc(rec[col] || "\u2014");
+}
+
+function overviewStats() {
+  const d = state.data;
+  const openEq = d.equipment.filter(r => r.status !== "Returned to Service" && r.status !== "Retired");
+  const critical = openEq.filter(r => r.priority === "Critical" || r.priority === "High").length;
+  const overOut = d.outages.filter(r => recordAging("outages", r) > 0);
+  const activePr = d.projects.filter(r => !isDone("projects", r));
+  const avgProg = activePr.length ? Math.round(activePr.reduce((s, r) => s + (Number(r.progress) || 0), 0) / activePr.length) : 0;
+  const openVisits = d.visits.filter(r => !isDone("visits", r));
+  const openDawg = d.dawg.filter(r => !isDone("dawg", r));
+  const overRecs = d.dawg.filter(r => recordAging("dawg", r) > 0).length + d.inspections.filter(r => recordAging("inspections", r) > 0).length;
+  const openInsp = d.inspections.filter(r => !isDone("inspections", r));
+  const highRisk = openInsp.filter(r => r.risk === "High").length;
+  return { openEq: openEq.length, critical, overOut: overOut.length, activePr: activePr.length, avgProg,
+    openVisits: openVisits.length, openDawg: openDawg.length, openInsp: openInsp.length, highRisk, overRecs };
+}
+
+const PALETTE = ["#3b82f6","#22d3ee","#a78bfa","#f59e0b","#22c55e","#ec4899","#ef4444","#8fa3c8","#14b8a6","#eab308"];
+function countBy(mod, key, top) {
+  const m = {};
+  state.data[mod].forEach(r => { const v = r[key] || "Unspecified"; m[v] = (m[v] || 0) + 1; });
+  return Object.entries(m).map(en => ({ label: en[0], v: en[1] })).sort((a, b) => b.v - a.v).slice(0, top || 8)
+    .map((i, idx) => { i.c = PALETTE[idx % PALETTE.length]; return i; });
+}
+function barsHTML(items) {
+  if (!items.length) return '<div class="empty">No data yet</div>';
+  const max = Math.max.apply(null, items.map(i => i.v).concat([1]));
+  return items.map(i => '<div class="bar-row"><span class="bl" title="' + esc(i.label) + '">' + esc(i.label) +
+    '</span><span class="bar-track"><span class="bar-fill" style="width:' + (i.v / max * 100) + '%;background:' + i.c + '"></span></span><span class="bv">' + i.v + "</span></div>").join("");
+}
+function donutSVG(items) {
+  const total = items.reduce((s, i) => s + i.v, 0);
+  if (!total) return '<div class="empty">No data yet</div>';
+  const r = 60, c = 2 * Math.PI * r; let off = 0;
+  const segs = items.filter(i => i.v > 0).map(i => {
+    const len = i.v / total * c;
+    const s = '<circle r="' + r + '" cx="85" cy="85" fill="none" stroke="' + i.c + '" stroke-width="24" stroke-dasharray="' + len + " " + (c - len) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 85 85)"/>';
+    off += len; return s;
+  }).join("");
+  return '<svg viewBox="0 0 170 170" style="width:170px;height:170px;display:block;margin:0 auto">' + segs +
+    '<text x="85" y="80" text-anchor="middle" fill="#8fa3c8" font-size="11">' + (items[0].label || "TOTAL") + '</text>' +
+    '<text x="85" y="102" text-anchor="middle" font-size="26" font-weight="700">' + total + "</text></svg>";
+}
+function trendSVG(points) {
+  const color = "#3b82f6";
+  if (points.length < 2) return '<div class="empty">Snapshot at least 2 weeks to see the trend</div>';
+  const w = 560, h = 180, pad = 30;
+  const max = Math.max.apply(null, points.map(p => p.v).concat([1]));
+  const step = (w - pad * 2) / (points.length - 1);
+  const xy = points.map((p, i) => [pad + i * step, h - pad - (p.v / max) * (h - pad * 2)]);
+  const line = xy.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const area = line + " L" + xy[xy.length - 1][0].toFixed(1) + " " + (h - pad) + " L" + xy[0][0].toFixed(1) + " " + (h - pad) + " Z";
+  const dots = xy.map((p, i) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5" fill="' + color + '"/><text x="' + p[0].toFixed(1) + '" y="' + (p[1] - 10).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#8fa3c8">' + points[i].v + "</text>").join("");
+  const labels = points.map((p, i) => '<text x="' + xy[i][0].toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="9.5" fill="#8fa3c8">' + esc(p.w.slice(2)) + "</text>").join("");
+  return '<svg viewBox="0 0 ' + w + " " + h + '" style="width:100%;height:auto"><path d="' + area + '" fill="' + color + '22"/><path d="' + line + '" fill="none" stroke="' + color + '" stroke-width="2.5"/>' + dots + labels + "</svg>";
+}
+
+function renderNav() {
+  const s = overviewStats();
+  const counts = { equipment: s.openEq, outages: s.overOut, projects: s.activePr, visits: s.openVisits, dawg: s.openDawg, inspections: s.openInsp };
+  let h = '<div class="group">Dashboard</div><button data-view="overview" class="' + (ui.view === "overview" ? "active" : "") + '"><span class="ico">\u{1F4CA}</span> Overview</button><div class="group">Monitoring Modules</div>';
+  h += MODULE_KEYS.map(k => '<button data-view="' + k + '" class="' + (ui.view === k ? "active" : "") + '"><span class="ico">' + MODULES[k].icon + "</span> " + MODULES[k].title + '<span class="count">' + counts[k] + "</span></button>").join("");
+  document.getElementById("nav").innerHTML = h;
+}
+
+function renderOverview() {
+  const s = overviewStats();
+  const eqItems = countBy("equipment", "status", 6);
+  const projItems = countBy("projects", "status", 5);
+  const recItems = countBy("inspections", "status", 5);
+  const areaMap = {};
+  MODULE_KEYS.forEach(k => state.data[k].forEach(r => { const a = r.area || "Unspecified"; areaMap[a] = (areaMap[a] || 0) + 1; }));
+  const areaItems = Object.entries(areaMap).map(en => ({ label: en[0], v: en[1] })).sort((a, b) => b.v - a.v).slice(0, 7)
+    .map((i, x) => { i.c = PALETTE[x % PALETTE.length]; return i; });
+  const donutData = [
+    { label: "OOS EQUIP", v: s.openEq, c: "#ef4444" }, { label: "OVERDUE", v: s.overOut, c: "#f59e0b" },
+    { label: "PROJECTS", v: s.activePr, c: "#3b82f6" }, { label: "VISITS", v: s.openVisits, c: "#22d3ee" },
+    { label: "DAWG", v: s.openDawg, c: "#a78bfa" }, { label: "AUDITS", v: s.openInsp, c: "#22c55e" }
+  ];
+  const topAging = state.data.equipment
+    .map(r => ({ r, a: recordAging("equipment", r) }))
+    .filter(t => t.a !== null).sort((a, b) => b.a - a.a).slice(0, 5);
+  const kp = [
+    { l: "Out-of-Service Equipment", v: s.openEq, n: s.critical + " high / critical priority", ico: MODULES.equipment.icon, c: "#ef4444" },
+    { l: "Overdue Planned Outages", v: s.overOut, n: "past planned completion date", ico: MODULES.outages.icon, c: "#f59e0b" },
+    { l: "Active Projects", v: s.activePr, n: "average progress " + s.avgProg + "%", ico: MODULES.projects.icon, c: "#3b82f6" },
+    { l: "Open Site Visit Reports", v: s.openVisits, n: "awaiting follow-up / closure", ico: MODULES.visits.icon, c: "#22d3ee" },
+    { l: "Open DAWG Recs", v: s.openDawg, n: "recommendations in progress", ico: MODULES.dawg.icon, c: "#a78bfa" },
+    { l: "Open Audit / Inspection Recs", v: s.openInsp, n: s.highRisk + " high risk \u00B7 " + s.overRecs + " overdue actions", ico: MODULES.inspections.icon, c: "#22c55e" }
+  ];
+  return '<div class="topbar"><h2>Operations Overview \u2014 Central Operating Area</h2><span class="spacer"></span><button class="btn" data-act="snapshot">\u{1F4CC} Save Weekly Snapshot</button><span class="sub">Live position as of ' +
+    new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " \u00B7 Week " + isoWeek() + "</span></div>" +
+    '<div class="cards">' + kp.map(k => '<div class="kpi" style="--kc:' + k.c + '"><span class="ico">' + k.ico + '</span><div class="lbl">' + k.l + '</div><div class="val">' + k.v + '</div><div class="note">' + k.n + "</div></div>").join("") + "</div>" +
+    '<div class="grid2">' +
+    '<div class="panel"><h3>\u{1F4E6} Open Items by Area (COA)</h3>' + barsHTML(areaItems) + "</div>" +
+    '<div class="panel"><h3>\u{1F9EE} Total Open Items</h3>' + donutSVG(donutData) + '<div class="legend">' + donutData.map(d => '<span><i style="background:' + d.c + '"></i>' + d.label + " (" + d.v + ")</span>").join("") + "</div></div>" +
+    '<div class="panel"><h3>' + MODULES.equipment.icon + " OOS Equipment by Status</h3>" + barsHTML(eqItems) + "</div>" +
+    '<div class="panel"><h3>' + MODULES.projects.icon + " Projects by Status</h3>" + barsHTML(projItems) + "</div>" +
+    '<div class="panel"><h3>\u23F3 Longest Out-of-Service Equipment</h3>' +
+    (topAging.length ? topAging.map(t => '<div class="bar-row"><span class="bl" title="' + esc(t.r.tag + " \u2014 " + t.r.name) + '">' + esc(t.r.tag + " \u00B7 " + t.r.name) +
+      '</span><span class="bar-track"><span class="bar-fill" style="width:' + Math.min(100, t.a / 90 * 100) + '%;background:' + (t.a > 60 ? "#ef4444" : t.a > 30 ? "#f59e0b" : "#22c55e") + '"></span></span><span class="bv">' + t.a + " d</span></div>").join("") : '<div class="empty">No open equipment</div>') + "</div>" +
+    '<div class="panel"><h3>' + MODULES.inspections.icon + " Audit / Inspection Recs by Status</h3>" + barsHTML(recItems) + "</div>" +
+    "</div>";
+}
+
+function renderModule(mod) {
+  const m = MODULES[mod];
+  const rows = filtered(mod);
+  const stOpts = ['<option value="">All statuses</option><option value="__open">Open (not done)</option><option value="__overdue">Overdue only</option>']
+    .concat(m.statuses.map(s => '<option value="' + esc(s) + '"' + (ui.status[mod] === s ? " selected" : "") + ">" + esc(s) + "</option>")).join("");
+  const arOpts = ['<option value="">All areas</option>']
+    .concat(areasIn(mod).map(a => '<option value="' + esc(a) + '"' + (ui.area[mod] === a ? " selected" : "") + ">" + esc(a) + "</option>")).join("");
+  const done = state.data[mod].filter(r => isDone(mod, r)).length;
+  const kpis = [
+    { l: "Total Records", v: state.data[mod].length, c: "#3b82f6" },
+    { l: "Open / Active", v: state.data[mod].length - done, c: "#f59e0b" },
+    { l: "Overdue", v: state.data[mod].filter(r => recordAging(mod, r) > 0).length, c: "#ef4444" },
+    { l: "Closed / Done", v: done, c: "#22c55e" }
+  ];
+  const heads = m.columns.map(c => {
+    const f = m.fields.find(x => x.k === c);
+    const lbl = c === "aging" ? "Age" : c === "overdue" ? "Days Overdue" : c === "updates" ? "Updates" : f ? f.l : c;
+    const dir = ui.sort[mod] && ui.sort[mod].k === c ? (ui.sort[mod].dir === 1 ? " \u25B2" : " \u25BC") : "";
+    return "<th data-sort=\"" + c + '">' + esc(lbl) + dir + "</th>";
+  }).join("");
+  const body = rows.length ? rows.map(r => "<tr>" + m.columns.map(c => "<td>" + colHtml(mod, c, r) + "</td>").join("") +
+    '<td><div class="rowactions"><button class="iconbtn" data-act="edit" data-id="' + r.id + '" title="Edit">\u270F\uFE0F</button>' +
+    '<button class="iconbtn" data-act="del" data-id="' + r.id + '" title="Delete">\u{1F5D1}\uFE0F</button></div></td></tr>').join("")
+    : '<tr><td colspan="' + (m.columns.length + 1) + '"><div class="empty">No records match. Click <b>+ Add</b> to create the first entry.</div></td></tr>';
+  return '<div class="topbar"><h2>' + m.icon + " " + m.title + '</h2><span class="sub">Update weekly \u00B7 all changes are saved automatically in this browser</span></div>' +
+    '<div class="cards">' + kpis.map(k => '<div class="kpi" style="--kc:' + k.c + '"><div class="lbl">' + k.l + '</div><div class="val">' + k.v + "</div></div>").join("") + "</div>" +
+    '<div class="toolbar"><input placeholder="\u{1F50D} Search\u2026" value="' + esc(ui.search[mod] || "") + '" data-filter="search">' +
+    '<select data-filter="status">' + stOpts + "</select>" +
+    '<select data-filter="area">' + arOpts + "</select>" +
+    '<span class="spacer"></span>' +
+    '<button class="btn ghost" data-act="csv">\u2B07\uFE0F Export CSV</button>' +
+    '<button class="btn" data-act="add">\u2795 Add ' + esc(m.singular) + "</button></div>" +
+    '<div class="tablewrap"><table><thead><tr>' + heads + "<th>Actions</th></tr></thead><tbody>" + body + "</tbody></table></div>";
+}
+
+function renderReports() {
+  const snaps = state.snapshots.slice().sort((a, b) => (a.week > b.week ? -1 : 1));
+  const trend = snaps.slice(0, 12).reverse().map(s => ({ w: s.week, v: s.totals.openEq + s.totals.overOut + s.totals.openPr + s.totals.openVisits + s.totals.openDawg + s.totals.openInsp }));
+  return '<div class="topbar"><h2>\u{1F4C8} Weekly Management Report</h2><span class="spacer"></span><button class="btn" data-act="snapshot">\u{1F4CC} Save Weekly Snapshot</button><button class="btn ghost" data-act="print">\u{1F5A8}\uFE0F Print / PDF</button></div>' +
+    '<div class="hinttext">Save a snapshot at the end of each week to build a week-on-week trend of open items across all six monitoring areas.</div>' +
+    '<div class="grid2"><div class="panel"><h3>\u{1F4C9} Open Items Trend (last 12 snapshots)</h3>' + trendSVG(trend) + "</div>" +
+    '<div class="panel"><h3>\u{1F9FE} Weekly Snapshots</h3>' + (snaps.length ? snaps.map(s => '<div class="snapline"><span class="wk">' + esc(s.week) + "</span>" +
+      '<span class="chip">OOS ' + s.totals.openEq + '</span><span class="chip">Overdue ' + s.totals.overOut + '</span><span class="chip">Projects ' + s.totals.openPr + '</span><span class="chip">Visits ' + s.totals.openVisits + '</span><span class="chip">DAWG ' + s.totals.openDawg + '</span><span class="chip">Audit ' + s.totals.openInsp + "</span></div>").join("")
+      : '<div class="empty">No snapshots yet \u2014 click \u201CSave Weekly Snapshot\u201D.</div>') + "</div></div>";
+}
+
+function render() {
+  renderNav();
+  const main = document.getElementById("main");
+  main.innerHTML = ui.view === "overview" ? renderOverview() : ui.view === "reports" ? renderReports() : renderModule(ui.view);
+  document.getElementById("sidebar").classList.remove("open");
+  window.scrollTo(0, 0);
+}
+
+function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
+
+function openForm(mod, id) {
+  const m = MODULES[mod];
+  const rec = id ? state.data[mod].find(r => r.id === id) : {};
+  const dl = '<datalist id="areas">' + allAreas().map(a => '<option value="' + esc(a) + '">').join("") + "</datalist>";
+  const fields = m.fields.map(f => {
+    const v = rec[f.k] != null ? rec[f.k] : "";
+    let input;
+    if (f.t === "select") {
+      input = '<select name="' + f.k + '"><option value=""></option>' +
+        (f.from ? m[f.from] : f.opts).map(o => '<option value="' + esc(o) + '"' + (v === o ? " selected" : "") + ">" + esc(o) + "</option>").join("") + "</select>";
+    } else if (f.t === "textarea") {
+      input = '<textarea name="' + f.k + '">' + esc(v) + "</textarea>";
+    } else {
+      input = "<input type=\"" + f.t + '" name="' + f.k + '" value="' + esc(v) + '"' +
+        (f.t === "number" ? ' min="' + (f.min || 0) + '" max="' + (f.max || 100) + '"' : "") +
+        (f.dl ? ' list="areas"' : "") + ">";
+    }
+    return '<div class="' + (f.full ? "full" : "") + '"><label>' + esc(f.l) + (f.req ? " *" : "") + "</label>" + input + "</div>";
+  }).join("");
+  document.getElementById("modalRoot").innerHTML =
+    '<div class="modal-back" data-close="1"><div class="modal" onclick="event.stopPropagation()"><h3>' + (id ? "\u270F\uFE0F Edit " : "\u2795 Add ") + esc(m.singular) + "</h3>" +
+    '<form id="recForm"><div class="formgrid">' + fields + dl + "</div>" +
+    '<div class="actions"><button type="button" class="btn ghost" data-close="1">Cancel</button><button type="submit" class="btn">\u{1F4BE} Save Record</button></div></form></div></div>';
+  document.getElementById("recForm").onsubmit = function (e) {
+    e.preventDefault();
+    const fd = new FormData(this);
+    const obj = id ? Object.assign({}, rec) : { id: uid(), updates: [] };
+    let valid = true;
+    m.fields.forEach(f => {
+      let v = (fd.get(f.k) || "").toString().trim();
+      if (f.req && !v) valid = false;
+      if (f.t === "number") v = v === "" ? "" : Math.max(f.min || 0, Math.min(f.max || 100, Number(v)));
+      obj[f.k] = v;
+    });
+    if (!valid) { alert("Please fill in all required (*) fields."); return; }
+    if (id) { state.data[mod][state.data[mod].findIndex(r => r.id === id)] = obj; }
+    else state.data[mod].unshift(obj);
+    save(); closeModal(); render();
+  };
+}
+
+function openUpdates(mod, id) {
+  const m = MODULES[mod];
+  const rec = state.data[mod].find(r => r.id === id);
+  if (!rec) return;
+  rec.updates = rec.updates || [];
+  const list = rec.updates.slice().sort((a, b) => (a.week > b.week ? -1 : 1)).map(u =>
+    '<div class="update-item"><div class="meta">\u{1F5D3}\uFE0F ' + esc(u.week) + " \u00B7 " + fmtDate(u.date) +
+    (u.statusAfter ? " \u00B7 status \u2192 <b>" + esc(u.statusAfter) + "</b>" : "") + "</div><div>" + esc(u.text) + "</div></div>").join("");
+  const title = rec.tag || rec.ref || rec.name || m.singular;
+  document.getElementById("modalRoot").innerHTML =
+    '<div class="modal-back" data-close="1"><div class="modal" onclick="event.stopPropagation()"><h3>\u{1F5D3}\uFE0F Weekly Updates \u2014 ' + esc(title) + "</h3>" +
+    '<div class="hinttext">Current status: ' + statusBadge(rec.status) + "</div>" +
+    '<div class="updates-list">' + (list || '<div class="empty">No updates logged yet.</div>') + "</div>" +
+    '<form id="updForm"><div class="formgrid">' +
+    '<div><label>Week</label><input type="text" name="week" value="' + isoWeek() + '" required></div>' +
+    '<div><label>Date</label><input type="date" name="date" value="' + today() + '" required></div>' +
+    '<div class="full"><label>Update / Progress Note *</label><textarea name="text" required placeholder="e.g. Spares delivered from workshop; re-energisation planned for Friday."></textarea></div>' +
+    '<div class="full"><label>Update Status (optional \u2014 also updates the record status)</label><select name="statusAfter"><option value=""></option>' +
+    m.statuses.map(s => '<option value="' + esc(s) + '">' + esc(s) + "</option>").join("") + "</select></div>" +
+    '</div><div class="actions"><button type="button" class="btn ghost" data-close="1">Close</button><button type="submit" class="btn">\u2795 Log Update</button></div></form></div></div>';
+  document.getElementById("updForm").onsubmit = function (e) {
+    e.preventDefault();
+    const fd = new FormData(this);
+    rec.updates.push({ week: fd.get("week"), date: fd.get("date"), text: fd.get("text"), statusAfter: fd.get("statusAfter") });
+    if (fd.get("statusAfter")) rec.status = fd.get("statusAfter");
+    save(); openUpdates(mod, id); render();
+  };
+}
+
+function confirmDelete(mod, id) {
+  const rec = state.data[mod].find(r => r.id === id);
+  if (rec && confirm("Delete this record? This cannot be undone.")) {
+    state.data[mod] = state.data[mod].filter(r => r.id !== id);
+    save(); render();
+  }
+}
+
+function download(name, content, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: type + ";charset=utf-8" }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportCSV(mod) {
+  const m = MODULES[mod];
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const cols = m.fields.map(f => f.k).concat(["Updates"]);
+  const rows = filtered(mod).map(r => m.fields.map(f => q(r[f.k])).concat([q((r.updates || []).map(u => u.week + ": " + u.text).join(" | "))]));
+  download("COA_" + mod + "_" + isoWeek() + ".csv", [cols.join(","), ...rows.map(r => r.join(","))].join("\n"), "text/csv");
+}
+
+function takeSnapshot() {
+  const s = overviewStats();
+  const week = isoWeek();
+  const snap = { week, date: today(), totals: { openEq: s.openEq, overOut: s.overOut, openPr: s.activePr, openVisits: s.openVisits, openDawg: s.openDawg, openInsp: s.openInsp } };
+  const i = state.snapshots.findIndex(x => x.week === week);
+  if (i >= 0) state.snapshots[i] = snap; else state.snapshots.push(snap);
+  save(); render();
+  alert("Weekly snapshot saved for " + week + ".");
+}
+
+function printReport() {
+  const s = overviewStats();
+  const dateCols = ["oosDate","etaDate","plannedStart","plannedEnd","actualEnd","startDate","targetEnd","visitDate","followUpDue","date","dueDate"];
+  const sec = mod => {
+    const m = MODULES[mod];
+    const rows = filtered(mod);
+    if (!rows.length) return "";
+    const cols = m.columns.filter(c => c !== "updates" && c !== "aging" && c !== "overdue");
+    return "<h2>" + m.title + "</h2><table><thead><tr>" + cols.map(c => {
+      const f = m.fields.find(x => x.k === c);
+      return "<th>" + esc(c === "progress" ? "Progress %" : f ? f.l : c) + "</th>";
+    }).join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + cols.map(c => {
+      if (c === "progress") return "<td>" + (Number(r.progress) || 0) + "%</td>";
+      if (dateCols.includes(c)) return "<td>" + esc(fmtDate(r[c])) + "</td>";
+      return "<td>" + esc(r[c] || "") + "</td>";
+    }).join("") + "</tr>").join("") + "</tbody></table>";
+  };
+  document.getElementById("printReport").innerHTML =
+    "<h1>COA Technical Support \u2014 Weekly Operations Report</h1><div class=\"pr-sub\">Week " + isoWeek() + " \u00B7 Generated " + new Date().toLocaleString("en-GB") + "</div>" +
+    "<p><b>Summary:</b> Out-of-Service Equipment: " + s.openEq + " \u00B7 Overdue Planned Outages: " + s.overOut +
+    " \u00B7 Active Projects: " + s.activePr + " (avg " + s.avgProg + "%) \u00B7 Open Site Visit Reports: " + s.openVisits +
+    " \u00B7 Open DAWG Recs: " + s.openDawg + " \u00B7 Open Audit/Inspection Recs: " + s.openInsp + " (" + s.overRecs + " overdue actions)</p>" +
+    MODULE_KEYS.map(sec).join("");
+  window.print();
+}
+
+function seedSample() {
+  if (!confirm("Load sample data? Existing records are kept and sample records are added.")) return;
+  const w = isoWeek(), S = state.data;
+  S.equipment.push(
+    { id: uid(), tag: "TX-COA-014", name: "40 MVA Power Transformer", category: "Transformer", area: "Central Grid", location: "Alpha 132/33kV S/S", oosDate: shiftDate(-95), etaDate: shiftDate(21), reason: "Buchholz alarm; DGA shows thermal fault in winding. Internal inspection pending.", status: "Awaiting Contractor", priority: "Critical", actionBy: "Maintenance Eng.", notes: "OEM quote received.", updates: [{ week: w, date: today(), text: "OEM inspection visit confirmed for next week.", statusAfter: "Awaiting Contractor" }] },
+    { id: uid(), tag: "CB-F2-103", name: "33kV Feeder Breaker", category: "Breaker", area: "Rural West", location: "Beta S/S", oosDate: shiftDate(-40), etaDate: shiftDate(10), reason: "SF6 leak detected during routine patrol.", status: "Awaiting Spares", priority: "High", actionBy: "TS Workshop", notes: "", updates: [{ week: w, date: today(), text: "Seal kit expected from supplier this week.", statusAfter: "Awaiting Spares" }] },
+    { id: uid(), tag: "MTR-PMP-07", name: "Cooling Pump Motor", category: "Motor", area: "Central Grid", location: "Alpha S/S", oosDate: shiftDate(-12), etaDate: shiftDate(5), reason: "Winding insulation failure.", status: "Under Repair", priority: "Medium", actionBy: "TS Workshop", notes: "Rewind in progress.", updates: [] });
+  S.outages.push(
+    { id: uid(), ref: "PO-2024-118", description: "Annual maintenance outage \u2014 Alpha\u2013Delta 33kV line", area: "Central Grid", equipment: "Alpha\u2013Delta feeder", plannedStart: shiftDate(-30), plannedEnd: shiftDate(-6), actualEnd: "", status: "In Progress", owner: "Network Maintenance", cause: "Wayleave clearance delayed land access.", notes: "New target date under review.", updates: [{ week: w, date: today(), text: "Access issue escalated to wayleave committee.", statusAfter: "In Progress" }] },
+    { id: uid(), ref: "PO-2024-121", description: "Transformer oil filtration \u2014 TX-COA-009", area: "Rural West", equipment: "TX-COA-009", plannedStart: shiftDate(-14), plannedEnd: shiftDate(-3), actualEnd: "", status: "Approved", owner: "TS Department", cause: "Filtration plant breakdown.", notes: "", updates: [] });
+  S.projects.push(
+    { id: uid(), name: "Alpha S/S Switchgear Replacement", category: "Replacement", area: "Central Grid", owner: "Project Office", startDate: shiftDate(-180), targetEnd: shiftDate(60), progress: 62, status: "At Risk", milestone: "Civil works complete; panel delivery delayed 3 weeks.", notes: "", updates: [{ week: w, date: today(), text: "Vendor revised delivery to week +3; recovery plan requested.", statusAfter: "At Risk" }] },
+    { id: uid(), name: "COA Protection Relay Upgrade \u2014 Phase 2", category: "Reliability", area: "Rural West", owner: "Protection Eng.", startDate: shiftDate(-90), targetEnd: shiftDate(120), progress: 35, status: "On Track", milestone: "Settings study in progress.", notes: "", updates: [] },
+    { id: uid(), name: "Gamma Feeder Reconductoring", category: "Network Improvement", area: "Gamma District", owner: "Projects", startDate: shiftDate(-240), targetEnd: shiftDate(-10), progress: 88, status: "Delayed", milestone: "Final span stringing outstanding.", notes: "", updates: [] });
+  S.visits.push(
+    { id: uid(), ref: "SVR-2024-041", visitDate: shiftDate(-7), site: "Beta 132kV S/S", area: "Rural West", engineer: "TS Team Lead", purpose: "Fault Investigation", findings: "Cable termination tracking on feeder F4.", recommendations: "Replace termination; thermal survey in 1 month.", followUpDue: shiftDate(23), status: "Pending Follow-up", notes: "", updates: [] },
+    { id: uid(), ref: "SVR-2024-040", visitDate: shiftDate(-21), site: "Alpha S/S", area: "Central Grid", engineer: "TS Engineer", purpose: "Condition Assessment", findings: "Minor corrosion on structure; OLTC counter faulty.", recommendations: "Clean and repaint; replace counter.", followUpDue: shiftDate(-2), status: "Open", notes: "", updates: [] });
+  S.dawg.push(
+    { id: uid(), ref: "DAWG-2024-017", date: shiftDate(-35), area: "Central Grid", subject: "Recurring DC system alarms at Alpha S/S", recommendation: "Install DC monitoring panel and review battery sizing.", owner: "TS Department", dueDate: shiftDate(15), priority: "High", status: "In Progress", notes: "", updates: [] },
+    { id: uid(), ref: "DAWG-2024-015", date: shiftDate(-60), area: "Gamma District", subject: "Wildlife caused trips on rural feeders", recommendation: "Fit bird guards and insulator caps on top 10 affected structures.", owner: "Lines Maintenance", dueDate: shiftDate(-5), priority: "Medium", status: "Open", notes: "", updates: [] });
+  S.inspections.push(
+    { id: uid(), ref: "AUD-2024-009", date: shiftDate(-45), type: "External Audit", area: "Central Grid", finding: "Switching procedure documents outdated at 3 substations.", recommendation: "Update and re-issue all switching procedures; verify staff acknowledgement.", risk: "High", owner: "Ops Standards", dueDate: shiftDate(-7), status: "Open", notes: "", updates: [] },
+    { id: uid(), ref: "INS-2024-052", date: shiftDate(-20), type: "Statutory Inspection", area: "Rural West", finding: "Earthing resistance above limit at Bay 2.", recommendation: "Add earth rods and re-test.", risk: "Medium", owner: "TS Workshop", dueDate: shiftDate(12), status: "In Progress", notes: "", updates: [] });
+  save(); render();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-view],[data-act],[data-close],[data-sort]");
+  if (!t) return;
+  if (t.dataset.close) { closeModal(); return; }
+  if (t.dataset.view) { ui.view = t.dataset.view; render(); return; }
+  if (t.dataset.sort) {
+    const mod = ui.view, k = t.dataset.sort, s = ui.sort[mod];
+    ui.sort[mod] = s && s.k === k ? { k, dir: -s.dir } : { k, dir: 1 };
+    render(); return;
+  }
+  const act = t.dataset.act, mod = ui.view;
+  if (act === "add") openForm(mod);
+  else if (act === "edit") openForm(mod, t.dataset.id);
+  else if (act === "updates") openUpdates(mod, t.dataset.id);
+  else if (act === "del") confirmDelete(mod, t.dataset.id);
+  else if (act === "csv") exportCSV(mod);
+  else if (act === "snapshot") takeSnapshot();
+  else if (act === "print") printReport();
+  else if (act === "export") download("COA_dashboard_backup_" + today() + ".json", JSON.stringify(state, null, 2), "application/json");
+  else if (act === "import") document.getElementById("importFile").click();
+  else if (act === "theme") { state.theme = state.theme === "dark" ? "light" : "dark"; document.body.dataset.theme = state.theme; save(); }
+  else if (act === "seed") seedSample();
+  else if (act === "reset") {
+    if (confirm("Delete ALL records and snapshots? Export a backup first if needed.")) {
+      state = { data: {}, snapshots: [], theme: state.theme };
+      MODULE_KEYS.forEach(k => state.data[k] = []);
+      save(); render();
+    }
+  }
+});
+document.addEventListener("input", e => {
+  const t = e.target.closest("[data-filter]");
+  if (!t) return;
+  ui.search[ui.view] = t.value;
+  render();
+});
+document.addEventListener("change", e => {
+  const t = e.target.closest("select[data-filter]");
+  if (!t) return;
+  ui[t.dataset.filter][ui.view] = t.value;
+  render();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+document.getElementById("importFile").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const p = JSON.parse(rd.result);
+      if (!p || !p.data) throw 0;
+      state = Object.assign({ theme: state.theme }, p);
+      MODULE_KEYS.forEach(k => { if (!Array.isArray(state.data[k])) state.data[k] = []; });
+      if (!Array.isArray(state.snapshots)) state.snapshots = [];
+      save(); render(); alert("Backup restored successfully.");
+    } catch (err) { alert("Invalid backup file."); }
+  };
+  rd.readAsText(f);
+  e.target.value = "";
+});
+document.getElementById("menuToggle").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+
+load();
+document.body.dataset.theme = state.theme || "dark";
+render();
+</script>
+</body>
+</html>
